@@ -1,0 +1,94 @@
+# 🛰️ Telemetry Service v2 — API Test Suite
+#
+# Use this file to test the API endpoints directly from VS Code / Cursor
+# using the "REST Client" extension (humao.rest-client) or similar tools.
+#
+# Before running these tests:
+# 1. Start the server:
+#    cd telemetry-v2 && bun run dev
+#
+
+@baseUrl = http://localhost:3000
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 🟢 1. HEALTH & STATUS ENDPOINTS
+# ──────────────────────────────────────────────────────────────────────────────
+
+### Base Status check
+# Verifies the server is running and bootstrap/initial data load succeeded.
+GET {{baseUrl}}/
+Accept: application/json
+
+###
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 🟢 2. CORE WALKTHROUGH TEST CASES (FROM VIDEO DEMO)
+# ──────────────────────────────────────────────────────────────────────────────
+
+### Test 1: Normal Device (D2021)
+# MH092533 - Mahindra 575 (Sangli, dealer)
+# Expected Response: 200 OK. 
+# Stats: 1,160.8 km over 30 active days. 
+# Data Quality: 15 pings were skipped due to invalid odometer readings.
+GET {{baseUrl}}/vehicles/D2021/usage
+Accept: application/json
+
+###
+
+### Test 2: Reset Device (D2009)
+# MH099858 - CarnotX 35 (Solapur, dealer)
+# Expected Response: 200 OK.
+# Stats: 1,871 km total. 
+# Detail: Odometer reset detected (dropped from 53,000 to 899, establishing 899 as new baseline).
+GET {{baseUrl}}/vehicles/D2009/usage
+Accept: application/json
+
+###
+
+### Test 3: Zero Pings / No Data Device (D2001)
+# MH096305 - CarnotX 45 (Sangli, dealer)
+# Expected Response: 200 OK.
+# Stats: status is 'no_data', cumulative_distance_km = 0, active_days = 0.
+GET {{baseUrl}}/vehicles/D2001/usage
+Accept: application/json
+
+###
+
+### Test 4: Unknown / Unregistered Device (DXXXX)
+# Expected Response: 404 Not Found.
+# Response Body: { "error": "Not Found", "message": "No data found for device..." }
+GET {{baseUrl}}/vehicles/DXXXX/usage
+Accept: application/json
+
+###
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 🔴 3. ERROR, INVALID & EDGE CASE TESTS
+# ──────────────────────────────────────────────────────────────────────────────
+
+### Edge Case: Whitespace Device ID
+# Expected Response: 400 Bad Request or 404 (due to routing / URI encoding).
+# Response Body: { "error": "Device ID parameter is required" } or 404.
+GET {{baseUrl}}/vehicles/%20/usage
+Accept: application/json
+
+###
+
+### Edge Case: Literal 'null' String as Device ID
+# Expected Response: 404 Not Found (since it's parsed as literal "null").
+GET {{baseUrl}}/vehicles/null/usage
+Accept: application/json
+
+###
+
+### Edge Case: Literal 'undefined' String as Device ID
+# Expected Response: 404 Not Found.
+GET {{baseUrl}}/vehicles/undefined/usage
+Accept: application/json
+
+###
+
+### Edge Case: Special Characters in Device ID
+# Expected Response: 404 Not Found.
+GET {{baseUrl}}/vehicles/D2001@special/usage
+Accept: application/json
